@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Financial Calculators</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --surface: #111318;
+      --surface-2: #181b22;
+      --border: #1e2230;
+      --border-focus: #3d6bff;
+      --text: #e4e7ef;
+      --text-2: #8b92a5;
+      --text-3: #555c70;
+      --accent: #3d6bff;
+      --accent-dim: rgba(61, 107, 255, 0.12);
+      --green: #00d67e;
+      --green-dim: rgba(0, 214, 126, 0.10);
+      --amber: #ffb224;
+      --red: #ff4d4d;
+      --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+      --sans: 'DM Sans', system-ui, sans-serif;
+      --radius: 10px;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f0f1f5;
+        --surface: #ffffff;
+        --surface-2: #f7f8fb;
+        --border: #dde0e9;
+        --border-focus: #3d6bff;
+        --text: #111318;
+        --text-2: #555c70;
+        --text-3: #8b92a5;
+        --accent-dim: rgba(61, 107, 255, 0.08);
+        --green-dim: rgba(0, 214, 126, 0.06);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; }
+    html { height: 100%; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+
+    .header { margin-bottom: 24px; }
+    .header h1 {
+      font-size: 22px; font-weight: 700;
+      letter-spacing: -0.03em; margin-bottom: 4px;
+    }
+    .header h1 span { color: var(--text-3); font-weight: 400; }
+    .header-sub { color: var(--text-3); font-size: 13px; }
+
+    .toolbar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .seg {
+      display: inline-flex; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px;
+    }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+    .seg label {
+      cursor: pointer; padding: 5px 12px; border-radius: 6px;
+      font-size: 12px; font-weight: 500; color: var(--text-3);
+      transition: all 0.15s ease; user-select: none;
+    }
+    .seg input:checked + label {
+      color: var(--text); background: var(--accent-dim);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); margin: -1px;
+    }
+    .seg input:not(:checked) + label { border: 1px solid transparent; margin: -1px; }
+    .toolbar-spacer { flex: 1; }
+    .toolbar-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-2); font-size: 12px; font-weight: 500;
+      padding: 5px 10px; border-radius: 7px; cursor: pointer;
+      font-family: var(--sans); transition: border-color 0.15s;
+    }
+    .toolbar-btn:hover { border-color: var(--text-3); }
+    .toolbar-check {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; color: var(--text-3); cursor: pointer; user-select: none;
+    }
+    .toolbar-check input { accent-color: var(--accent); width: 14px; height: 14px; }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    .card-title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 2px; }
+    .card-hint { font-size: 12px; color: var(--text-3); margin-bottom: 14px; }
+
+    .field { margin-bottom: 12px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field-label {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 11px; font-weight: 500; color: var(--text-2);
+      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px;
+    }
+    .field-label .note { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-3); }
+    .input-wrap {
+      display: flex; align-items: center; gap: 6px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      padding: 8px 10px; border-radius: var(--radius);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input-wrap:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    .input-wrap .prefix, .input-wrap .suffix {
+      font-size: 13px; color: var(--text-3); font-weight: 500; flex-shrink: 0;
+    }
+    .input-wrap input {
+      width: 100%; background: transparent; border: 0; outline: none;
+      color: var(--text); font-size: 15px; font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .input-wrap input[type="number"] { -moz-appearance: textfield; }
+    .input-wrap input::-webkit-outer-spin-button,
+    .input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .result-box {
+      margin-top: 14px; padding: 14px; border-radius: var(--radius);
+      background: var(--green-dim);
+      border: 1px solid color-mix(in srgb, var(--green) 18%, var(--border));
+    }
+    .result-label {
+      font-size: 11px; font-weight: 500; color: var(--text-3);
+      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;
+    }
+    .result-value {
+      font-family: var(--mono); font-size: clamp(22px, 4vw, 30px);
+      font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
+    }
+    .result-sub { font-size: 12px; color: var(--text-2); margin-top: 4px; font-family: var(--mono); }
+    .result-tag {
+      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      font-size: 11px; background: var(--accent-dim); color: var(--accent); margin-left: 4px;
+    }
+
+    .solve-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .solve-toggle button {
+      font-family: var(--sans); font-size: 12px; font-weight: 600;
+      padding: 7px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: transparent; color: var(--text-3);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .solve-toggle button.active {
+      background: var(--accent-dim);
+      border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text);
+    }
+    .solve-toggle button:not(.active):hover { border-color: var(--text-3); }
+
+    .table-toggle {
+      display: inline-flex; align-items: center; gap: 5px;
+      margin-top: 10px; padding: 0; border: 0; background: 0;
+      font-family: var(--sans); font-size: 12px; font-weight: 500;
+      color: var(--accent); cursor: pointer;
+    }
+    .table-toggle:hover { text-decoration: underline; }
+    .table-toggle svg { transition: transform 0.2s; }
+    .table-toggle.open svg { transform: rotate(90deg); }
+    .breakdown-table {
+      margin-top: 8px; width: 100%; border-collapse: collapse;
+      font-size: 12px; font-family: var(--mono);
+    }
+    .breakdown-table th {
+      text-align: left; font-weight: 500; color: var(--text-3);
+      text-transform: uppercase; letter-spacing: 0.03em; font-size: 10px;
+      padding: 6px 8px; border-bottom: 1px solid var(--border); font-family: var(--sans);
+    }
+    .breakdown-table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+      color: var(--text-2);
+    }
+    .breakdown-table tr:last-child td { border-bottom: 0; font-weight: 600; color: var(--text); }
+    .bar-cell { width: 90px; }
+    .bar-bg {
+      height: 6px; border-radius: 3px;
+      background: color-mix(in srgb, var(--border) 60%, transparent); overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 3px; background: var(--green); }
+
+    .footer {
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text-3); line-height: 1.7;
+    }
+    .footer code {
+      font-family: var(--mono); font-size: 10px;
+      background: var(--surface-2); padding: 1px 5px;
+      border-radius: 4px; border: 1px solid var(--border);
+    }
+
+    .field[hidden] { display: none; }
+    .breakdown-wrap[hidden] { display: none; }
+
+    .field-row-3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (min-width: 720px) { .field-row-3 { grid-template-columns: 1fr 1fr 1fr; } }
+
+    .loan-results { margin-top: 14px; }
+    .loan-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .stat-pill {
+      flex: 1; min-width: 120px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 12px;
+    }
+    .stat-pill-label {
+      font-size: 11px; font-weight: 500; color: var(--text-3);
+      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px;
+    }
+    .stat-pill-value {
+      font-family: var(--mono); font-size: 17px; font-weight: 700;
+      letter-spacing: -0.02em; line-height: 1.2;
+    }
+    .stat-pill-value.cost { color: var(--amber); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Financial Calculators</h1>
+      <div class="header-sub">Compound growth, projections, DCA, auto loans. Local, no ads, no tracking.</div>
+    </div>
+
+    <div class="toolbar">
+      <div class="seg" role="radiogroup" aria-label="Period mode">
+        <input type="radio" name="period" id="p-years" value="years" checked>
+        <label for="p-years">Years</label>
+        <input type="radio" name="period" id="p-months" value="months">
+        <label for="p-months">Months</label>
+      </div>
+      <label class="toolbar-check">
+        <input type="checkbox" id="inflationToggle">
+        Adjust for inflation
+      </label>
+      <div class="field" id="inflationField" hidden style="margin:0">
+        <div class="input-wrap" style="padding:5px 8px">
+          <input id="inflationRate" type="number" step="any" value="3" inputmode="decimal" style="font-size:13px; width:50px" aria-label="Inflation rate">
+          <span class="suffix">% / yr</span>
+        </div>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <button class="toolbar-btn" id="shareBtn" title="Copy link with current inputs">Share</button>
+      <button class="toolbar-btn" id="resetBtn" title="Reset all fields">Reset</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">Growth Rate (CAGR)</div>
+        <div class="card-hint">What rate grew A into B over N periods?</div>
+        <div class="field">
+          <div class="field-label">Starting value</div>
+          <div class="input-wrap"><span class="prefix">$</span><input id="c-start" type="number" min="0" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <div class="field-label">Ending value</div>
+          <div class="input-wrap"><span class="prefix">$</span><input id="c-end" type="number" min="0" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="field">
+          <div class="field-label">Periods <span class="note" id="c-period-hint">years</span></div>
+          <div class="input-wrap"><input id="c-n" type="number" min="0" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="result-box" aria-live="polite">
+          <div class="result-label">Rate</div>
+          <div class="result-value" id="c-out">&mdash;</div>
+          <div class="result-sub" id="c-aux"></div>
+        </div>
+        <button class="table-toggle" id="c-table-toggle" hidden>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1l5 4-5 4z"/></svg>
+          Year-by-year breakdown
+        </button>
+        <div class="breakdown-wrap" id="c-table-wrap" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Projection</div>
+        <div class="card-hint">Project future value, or solve for the starting amount.</div>
+        <div class="solve-toggle">
+          <button class="active" id="btn-fv">Future Value</button>
+          <button id="btn-pv">Starting Value</button>
+        </div>
+        <div class="field" id="p-start-field">
+          <div class="field-label">Starting value</div>
+          <div class="input-wrap"><span class="prefix">$</span><input id="p-start" type="number" min="0" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="field" id="p-end-field" hidden>
+          <div class="field-label">Target ending value</div>
+          <div class="input-wrap"><span class="prefix">$</span><input id="p-end" type="number" min="0" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <div class="field-label">Rate / period <span class="note">%</span></div>
+            <div class="input-wrap"><input id="p-rate" type="number" step="any" inputmode="decimal"><span class="suffix">%</span></div>
+          </div>
+          <div class="field">
+            <div class="field-label">Periods <span class="note" id="p-period-hint">years</span></div>
+            <div class="input-wrap"><input id="p-n" type="number" min="0" step="any" inputmode="decimal"></div>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">Contribution / period <span class="note">optional, DCA</span></div>
+          <div class="input-wrap"><span class="prefix">$</span><input id="p-contrib" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <div class="result-box" aria-live="polite">
+          <div class="result-label" id="p-result-label">Future Value</div>
+          <div class="result-value" id="p-out">&mdash;</div>
+          <div class="result-sub" id="p-aux"></div>
+        </div>
+        <button class="table-toggle" id="p-table-toggle" hidden>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1l5 4-5 4z"/></svg>
+          Year-by-year breakdown
+        </button>
+        <div class="breakdown-wrap" id="p-table-wrap" hidden></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 16px;">
+      <div class="card-title">Auto Loan</div>
+      <div class="card-hint">Monthly payment and total interest on a fixed-rate loan.</div>
+      <div class="field-row-3">
+        <div class="field">
+          <div class="field-label">Loan amount</div>
+          <div class="input-wrap"><span class="prefix">$</span><input id="l-principal" type="number" min="0" step="any" inputmode="decimal" placeholder="54000"></div>
+        </div>
+        <div class="field">
+          <div class="field-label">APR</div>
+          <div class="input-wrap"><input id="l-apr" type="number" min="0" step="any" inputmode="decimal" placeholder="4.29"><span class="suffix">%</span></div>
+        </div>
+        <div class="field">
+          <div class="field-label">Term <span class="note">months</span></div>
+          <div class="input-wrap"><input id="l-term" type="number" min="1" step="1" inputmode="numeric" placeholder="60"><span class="suffix">mo</span></div>
+        </div>
+      </div>
+      <div class="loan-results" id="loan-results" hidden>
+        <div class="result-box" aria-live="polite">
+          <div class="result-label">Monthly Payment</div>
+          <div class="result-value" id="l-payment">&mdash;</div>
+          <div class="result-sub" id="l-aux"></div>
+        </div>
+        <div class="loan-stats" id="loan-stats"></div>
+      </div>
+      <button class="table-toggle" id="l-table-toggle" hidden>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1l5 4-5 4z"/></svg>
+        Month-by-month amortization
+      </button>
+      <div class="breakdown-wrap" id="l-table-wrap" hidden></div>
+    </div>
+
+    <div class="footer">
+      Formulas: <code>r = (FV/PV)^(1/n) - 1</code> &nbsp;
+      <code>FV = PV(1+r)^n + PMT((1+r)^n - 1)/r</code> &nbsp;
+      <code>doubles in ~ 72/r years</code>
+      <br>Loan payment: <code>M = P &middot; r(1+r)^n / ((1+r)^n - 1)</code> where <code>r = APR/12</code>.
+      Inflation adjustment discounts at the real rate: <code>r_real = (1+r)/(1+i) - 1</code>.
+      All computation is local. Nothing leaves your browser.
+    </div>
+  </div>
+
+  <script>
+    const $ = s => document.getElementById(s);
+    const num = el => parseFloat(el.value);
+    const pos = v => isFinite(v) && v > 0;
+
+    const fmtPct = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtNum = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+
+    function fmtMoney(n) {
+      if (!isFinite(n)) return '\u2014';
+      const sign = n < 0 ? '-' : '';
+      try {
+        return sign + new Intl.NumberFormat(undefined, {
+          style: 'currency', currency: 'USD', maximumFractionDigits: 0
+        }).format(Math.abs(n));
+      } catch (e) { return sign + '$' + fmtNum.format(Math.abs(n)); }
+    }
+
+    function isMonths() { return document.querySelector('input[name="period"]:checked').value === 'months'; }
+    function periodLabel() { return isMonths() ? 'mo' : 'yr'; }
+    function periodsPerYear() { return isMonths() ? 12 : 1; }
+    function annualize(r) { return isMonths() ? Math.pow(1 + r, 12) - 1 : r; }
+    function inflationOn() { return $('inflationToggle').checked; }
+    function inflationPerPeriod() {
+      var v = num($('inflationRate'));
+      return isFinite(v) ? v / 100 / periodsPerYear() : 0;
+    }
+    function realRate(nominalPerPeriod) {
+      if (!inflationOn()) return nominalPerPeriod;
+      return (1 + nominalPerPeriod) / (1 + inflationPerPeriod()) - 1;
+    }
+
+    var solveMode = 'fv';
+
+    // ---- Rendering helpers (no innerHTML with user data) ----
+    function clearChildren(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+    function renderResultSub(el, parts) {
+      // parts is an array of {text, tag} objects. tag=true renders as accent pill.
+      clearChildren(el);
+      parts.forEach(function(p) {
+        if (p.tag) {
+          var span = document.createElement('span');
+          span.className = 'result-tag';
+          span.textContent = p.text;
+          el.appendChild(span);
+        } else {
+          el.appendChild(document.createTextNode(p.text));
+        }
+      });
+    }
+
+    function renderTable(wrap, headers, rows) {
+      clearChildren(wrap);
+      var table = document.createElement('table');
+      table.className = 'breakdown-table';
+
+      var thead = document.createElement('thead');
+      var headerRow = document.createElement('tr');
+      headers.forEach(function(h) {
+        var th = document.createElement('th');
+        th.textContent = h.label;
+        if (h.cls) th.className = h.cls;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      var tbody = document.createElement('tbody');
+      rows.forEach(function(row) {
+        var tr = document.createElement('tr');
+        row.forEach(function(cell, idx) {
+          var td = document.createElement('td');
+          if (headers[idx] && headers[idx].cls) td.className = headers[idx].cls;
+          if (cell.bar !== undefined) {
+            var bg = document.createElement('div');
+            bg.className = 'bar-bg';
+            var fill = document.createElement('div');
+            fill.className = 'bar-fill';
+            fill.style.width = Math.min(100, Math.max(0, cell.bar)).toFixed(1) + '%';
+            bg.appendChild(fill);
+            td.appendChild(bg);
+          } else {
+            td.textContent = cell.text;
+          }
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+    }
+
+    // ---- Card 1: CAGR ----
+    function calcCAGR() {
+      var pv = num($('c-start')), fv = num($('c-end')), n = num($('c-n'));
+      var out = $('c-out'), aux = $('c-aux'), toggle = $('c-table-toggle');
+
+      if (!pos(pv) || !pos(fv) || !pos(n)) {
+        out.textContent = '\u2014'; clearChildren(aux); toggle.hidden = true;
+        $('c-table-wrap').hidden = true;
+        return;
+      }
+
+      var r = Math.pow(fv / pv, 1 / n) - 1;
+      var annual = annualize(r);
+      var doublesIn = r > 0 ? (72 / (annual * 100)).toFixed(1) : null;
+
+      out.textContent = fmtPct.format(r * 100) + '% / ' + periodLabel();
+
+      var subParts = [];
+      if (isMonths()) {
+        subParts.push({ text: fmtPct.format(annual * 100) + '% annualized' });
+      }
+      if (doublesIn && parseFloat(doublesIn) > 0 && parseFloat(doublesIn) < 200) {
+        if (subParts.length) subParts.push({ text: '  \u00b7  ' });
+        subParts.push({ text: 'doubles in ~' + doublesIn + ' yr' });
+      }
+      if (inflationOn()) {
+        var rReal = realRate(r);
+        var annualReal = annualize(rReal);
+        subParts.push({ text: 'real ' + fmtPct.format(annualReal * 100) + '% / yr', tag: true });
+      }
+      renderResultSub(aux, subParts);
+
+      toggle.hidden = false;
+      if (!$('c-table-wrap').hidden) buildCAGRTable(pv, r, n);
+    }
+
+    function buildCAGRTable(pv, r, n) {
+      var periods = Math.ceil(n);
+      var finalVal = pv * Math.pow(1 + r, n);
+      var headers = [
+        { label: isMonths() ? 'Month' : 'Year' },
+        { label: 'Balance' },
+        { label: 'Growth' },
+        { label: '', cls: 'bar-cell' }
+      ];
+      var rows = [];
+      rows.push([
+        { text: '0' }, { text: fmtMoney(pv) }, { text: '\u2014' },
+        { bar: pv / finalVal * 100 }
+      ]);
+      for (var i = 1; i <= periods; i++) {
+        var bal = pv * Math.pow(1 + r, Math.min(i, n));
+        var prev = pv * Math.pow(1 + r, Math.min(i - 1, n));
+        rows.push([
+          { text: String(i) }, { text: fmtMoney(bal) },
+          { text: '+' + fmtMoney(bal - prev) },
+          { bar: bal / finalVal * 100 }
+        ]);
+      }
+      renderTable($('c-table-wrap'), headers, rows);
+    }
+
+    // ---- Card 2: Projection ----
+    function calcProjection() {
+      var rate = num($('p-rate'));
+      var n = num($('p-n'));
+      var contrib = num($('p-contrib')) || 0;
+      var out = $('p-out'), aux = $('p-aux'), toggle = $('p-table-toggle');
+
+      if (!isFinite(rate) || !pos(n)) {
+        out.textContent = '\u2014'; clearChildren(aux); toggle.hidden = true;
+        $('p-table-wrap').hidden = true;
+        return;
+      }
+      var r = rate / 100;
+
+      if (solveMode === 'fv') {
+        var pv = num($('p-start'));
+        if (!isFinite(pv) || pv < 0) { out.textContent = '\u2014'; clearChildren(aux); toggle.hidden = true; return; }
+
+        var compounded = pv * Math.pow(1 + r, n);
+        var contribFV = r !== 0 ? contrib * (Math.pow(1 + r, n) - 1) / r : contrib * n;
+        var fv = compounded + contribFV;
+
+        var annual = annualize(r);
+        var subParts = [];
+        subParts.push({ text: fmtPct.format(annual * 100) + '% annualized' });
+        if (contrib > 0) {
+          subParts.push({ text: '  \u00b7  ' + fmtMoney(contrib) + ' / ' + periodLabel() + ' contributed' });
+        }
+        var totalContrib = pv + contrib * n;
+        var totalGain = fv - totalContrib;
+        subParts.push({ text: '  \u00b7  ' + fmtMoney(totalGain) + ' gain on ' + fmtMoney(totalContrib) + ' invested' });
+
+        if (inflationOn()) {
+          var rReal = realRate(r);
+          var compReal = pv * Math.pow(1 + rReal, n);
+          var contribReal = rReal !== 0 ? contrib * (Math.pow(1 + rReal, n) - 1) / rReal : contrib * n;
+          subParts.push({ text: 'real ' + fmtMoney(compReal + contribReal), tag: true });
+        }
+
+        out.textContent = fmtMoney(fv);
+        renderResultSub(aux, subParts);
+        toggle.hidden = false;
+        if (!$('p-table-wrap').hidden) buildProjectionTable(pv, r, n, contrib, fv);
+      } else {
+        var targetFV = num($('p-end'));
+        if (!pos(targetFV)) { out.textContent = '\u2014'; clearChildren(aux); toggle.hidden = true; return; }
+
+        var contribFV2 = r !== 0 ? contrib * (Math.pow(1 + r, n) - 1) / r : contrib * n;
+        var neededPV = (targetFV - contribFV2) / Math.pow(1 + r, n);
+
+        var subParts2 = [];
+        subParts2.push({ text: 'to reach ' + fmtMoney(targetFV) + ' in ' + fmtNum.format(n) + ' ' + (isMonths() ? 'months' : 'years') });
+        if (contrib > 0) {
+          subParts2.push({ text: ' with ' + fmtMoney(contrib) + ' / ' + periodLabel() });
+        }
+        if (inflationOn()) {
+          var rReal2 = realRate(r);
+          var contribFVReal = rReal2 !== 0 ? contrib * (Math.pow(1 + rReal2, n) - 1) / rReal2 : contrib * n;
+          var pvReal = (targetFV - contribFVReal) / Math.pow(1 + rReal2, n);
+          subParts2.push({ text: 'real ' + fmtMoney(pvReal), tag: true });
+        }
+
+        out.textContent = fmtMoney(neededPV);
+        renderResultSub(aux, subParts2);
+        toggle.hidden = true;
+        $('p-table-wrap').hidden = true;
+      }
+    }
+
+    function buildProjectionTable(pv, r, n, contrib, finalVal) {
+      var periods = Math.ceil(n);
+      var hasContrib = contrib > 0;
+      var headers = [
+        { label: isMonths() ? 'Mo' : 'Yr' },
+        { label: 'Balance' }
+      ];
+      if (hasContrib) headers.push({ label: 'Added' });
+      headers.push({ label: 'Growth' });
+      headers.push({ label: '', cls: 'bar-cell' });
+
+      var rows = [];
+      var bal = pv;
+      var startRow = [{ text: '0' }, { text: fmtMoney(bal) }];
+      if (hasContrib) startRow.push({ text: '\u2014' });
+      startRow.push({ text: '\u2014' });
+      startRow.push({ bar: finalVal > 0 ? bal / finalVal * 100 : 0 });
+      rows.push(startRow);
+
+      for (var i = 1; i <= periods; i++) {
+        var growth = bal * r;
+        bal = bal * (1 + r) + contrib;
+        var row = [{ text: String(i) }, { text: fmtMoney(bal) }];
+        if (hasContrib) row.push({ text: '+' + fmtMoney(contrib) });
+        row.push({ text: '+' + fmtMoney(growth) });
+        row.push({ bar: finalVal > 0 ? bal / finalVal * 100 : 0 });
+        rows.push(row);
+      }
+      renderTable($('p-table-wrap'), headers, rows);
+    }
+
+    // ---- Solve mode toggle ----
+    $('btn-fv').addEventListener('click', function() {
+      solveMode = 'fv';
+      $('btn-fv').classList.add('active'); $('btn-pv').classList.remove('active');
+      $('p-start-field').hidden = false; $('p-end-field').hidden = true;
+      $('p-result-label').textContent = 'Future Value';
+      calcProjection();
+    });
+    $('btn-pv').addEventListener('click', function() {
+      solveMode = 'pv';
+      $('btn-pv').classList.add('active'); $('btn-fv').classList.remove('active');
+      $('p-start-field').hidden = true; $('p-end-field').hidden = false;
+      $('p-result-label').textContent = 'Starting Value Needed';
+      calcProjection();
+    });
+
+    // ---- Table toggles ----
+    function wireTableToggle(toggleId, wrapId, buildFn) {
+      $(toggleId).addEventListener('click', function() {
+        var wrap = $(wrapId);
+        var toggle = $(toggleId);
+        wrap.hidden = !wrap.hidden;
+        toggle.classList.toggle('open', !wrap.hidden);
+        if (!wrap.hidden) buildFn();
+      });
+    }
+    wireTableToggle('c-table-toggle', 'c-table-wrap', function() {
+      var pv = num($('c-start')), fv = num($('c-end')), n = num($('c-n'));
+      if (pos(pv) && pos(fv) && pos(n)) buildCAGRTable(pv, Math.pow(fv / pv, 1 / n) - 1, n);
+    });
+    wireTableToggle('p-table-toggle', 'p-table-wrap', function() {
+      var pv = num($('p-start')), r = num($('p-rate')) / 100, n = num($('p-n'));
+      var contrib = num($('p-contrib')) || 0;
+      if (isFinite(pv) && pos(n) && isFinite(r)) {
+        var compounded = pv * Math.pow(1 + r, n);
+        var contribFV = r !== 0 ? contrib * (Math.pow(1 + r, n) - 1) / r : contrib * n;
+        buildProjectionTable(pv, r, n, contrib, compounded + contribFV);
+      }
+    });
+
+    // ---- Live calculation on all inputs ----
+    ['c-start', 'c-end', 'c-n'].forEach(function(id) {
+      $(id).addEventListener('input', calcCAGR);
+    });
+    ['p-start', 'p-end', 'p-rate', 'p-n', 'p-contrib'].forEach(function(id) {
+      $(id).addEventListener('input', calcProjection);
+    });
+
+    // Period mode
+    document.querySelectorAll('input[name="period"]').forEach(function(el) {
+      el.addEventListener('change', function() {
+        var label = isMonths() ? 'months' : 'years';
+        $('c-period-hint').textContent = label;
+        $('p-period-hint').textContent = label;
+        calcCAGR(); calcProjection();
+      });
+    });
+
+    // Inflation
+    $('inflationToggle').addEventListener('change', function() {
+      $('inflationField').hidden = !inflationOn();
+      calcCAGR(); calcProjection();
+    });
+    $('inflationRate').addEventListener('input', function() {
+      calcCAGR(); calcProjection();
+    });
+
+    // Share
+    $('shareBtn').addEventListener('click', function() {
+      var p = new URLSearchParams();
+      if (isMonths()) p.set('months', '1');
+      if (inflationOn()) { p.set('infl', '1'); p.set('inflRate', $('inflationRate').value); }
+      if (solveMode === 'pv') p.set('solve', 'pv');
+      ['c-start', 'c-end', 'c-n', 'p-start', 'p-end', 'p-rate', 'p-n', 'p-contrib'].forEach(function(id) {
+        if ($(id).value) p.set(id, $(id).value);
+      });
+      var url = location.origin + location.pathname + '?' + p.toString();
+      history.replaceState(null, '', url);
+      navigator.clipboard.writeText(url).then(function() {
+        var btn = $('shareBtn');
+        btn.textContent = '\u2713 Copied';
+        setTimeout(function() { btn.textContent = 'Share'; }, 1200);
+      });
+    });
+
+    // Reset
+    $('resetBtn').addEventListener('click', function() {
+      ['c-start', 'c-end', 'c-n', 'p-start', 'p-end', 'p-rate', 'p-n', 'p-contrib'].forEach(function(id) { $(id).value = ''; });
+      $('c-out').textContent = '\u2014'; clearChildren($('c-aux'));
+      $('p-out').textContent = '\u2014'; clearChildren($('p-aux'));
+      $('c-table-toggle').hidden = true; $('c-table-wrap').hidden = true;
+      $('p-table-toggle').hidden = true; $('p-table-wrap').hidden = true;
+      ['l-principal', 'l-apr', 'l-term'].forEach(function(id) { $(id).value = ''; });
+      $('loan-results').hidden = true;
+      $('l-table-toggle').hidden = true; $('l-table-wrap').hidden = true;
+      history.replaceState(null, '', location.pathname);
+    });
+
+    // ---- Auto Loan ----
+    function calcLoan() {
+      var P = num($('l-principal'));
+      var apr = num($('l-apr'));
+      var n = parseInt($('l-term').value, 10);
+      var resultsEl = $('loan-results'), toggle = $('l-table-toggle');
+
+      if (!pos(P) || !isFinite(apr) || !(n >= 1)) {
+        resultsEl.hidden = true;
+        toggle.hidden = true;
+        $('l-table-wrap').hidden = true;
+        return;
+      }
+
+      var r = apr / 100 / 12;
+      var M = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+      var totalPaid = M * n;
+      var totalInterest = totalPaid - P;
+      var interestPct = totalInterest / P * 100;
+
+      $('l-payment').textContent = fmtMoney(M);
+      renderResultSub($('l-aux'), [
+        { text: fmtPct.format(apr) + '% APR  \u00b7  ' + n + ' monthly payments' }
+      ]);
+
+      var statsEl = $('loan-stats');
+      clearChildren(statsEl);
+      [
+        { label: 'Total paid',           value: fmtMoney(totalPaid),                   cost: false },
+        { label: 'Total interest',        value: fmtMoney(totalInterest),               cost: true  },
+        { label: 'Interest / principal',  value: fmtPct.format(interestPct) + '%',      cost: true  }
+      ].forEach(function(s) {
+        var pill = document.createElement('div');
+        pill.className = 'stat-pill';
+        var lbl = document.createElement('div');
+        lbl.className = 'stat-pill-label';
+        lbl.textContent = s.label;
+        var val = document.createElement('div');
+        val.className = s.cost ? 'stat-pill-value cost' : 'stat-pill-value';
+        val.textContent = s.value;
+        pill.appendChild(lbl);
+        pill.appendChild(val);
+        statsEl.appendChild(pill);
+      });
+
+      resultsEl.hidden = false;
+      toggle.hidden = false;
+      if (!$('l-table-wrap').hidden) buildLoanTable(P, r, M, n);
+    }
+
+    function buildLoanTable(P, r, M, n) {
+      var headers = [
+        { label: 'Mo' }, { label: 'Payment' }, { label: 'Principal' },
+        { label: 'Interest' }, { label: 'Balance' }, { label: '', cls: 'bar-cell' }
+      ];
+      var rows = [];
+      var balance = P;
+      rows.push([
+        { text: '0' }, { text: '\u2014' }, { text: '\u2014' },
+        { text: '\u2014' }, { text: fmtMoney(balance) }, { bar: 100 }
+      ]);
+      for (var i = 1; i <= n; i++) {
+        var interest = balance * r;
+        var principal = M - interest;
+        balance = Math.max(0, balance - principal);
+        rows.push([
+          { text: String(i) }, { text: fmtMoney(M) }, { text: fmtMoney(principal) },
+          { text: fmtMoney(interest) }, { text: fmtMoney(balance) },
+          { bar: balance / P * 100 }
+        ]);
+      }
+      renderTable($('l-table-wrap'), headers, rows);
+    }
+
+    ['l-principal', 'l-apr', 'l-term'].forEach(function(id) {
+      $(id).addEventListener('input', calcLoan);
+    });
+
+    wireTableToggle('l-table-toggle', 'l-table-wrap', function() {
+      var P = num($('l-principal')), apr = num($('l-apr')), n = parseInt($('l-term').value, 10);
+      if (pos(P) && isFinite(apr) && n >= 1) {
+        var r = apr / 100 / 12;
+        var M = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+        buildLoanTable(P, r, M, n);
+      }
+    });
+
+    // ---- Init from URL or defaults ----
+    (function init() {
+      var Q = new URLSearchParams(location.search);
+      if (!Q.toString()) {
+        $('c-start').value = 10000; $('c-end').value = 25000; $('c-n').value = 7;
+        $('p-start').value = 10000; $('p-rate').value = 8; $('p-n').value = 20;
+        $('l-principal').value = 54000; $('l-apr').value = 4.29; $('l-term').value = 60;
+        calcCAGR(); calcProjection(); calcLoan();
+        return;
+      }
+      ['c-start', 'c-end', 'c-n', 'p-start', 'p-end', 'p-rate', 'p-n', 'p-contrib',
+       'l-principal', 'l-apr', 'l-term'].forEach(function(id) {
+        if (Q.has(id)) $(id).value = Q.get(id);
+      });
+      if (Q.get('months') === '1') document.getElementById('p-months').checked = true;
+      if (Q.get('infl') === '1') {
+        $('inflationToggle').checked = true;
+        $('inflationField').hidden = false;
+        if (Q.has('inflRate')) $('inflationRate').value = Q.get('inflRate');
+      }
+      if (Q.get('solve') === 'pv') $('btn-pv').click();
+      var label = isMonths() ? 'months' : 'years';
+      $('c-period-hint').textContent = label;
+      $('p-period-hint').textContent = label;
+      calcCAGR(); calcProjection(); calcLoan();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Travel Currency</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0b0d; --surface: #111318; --surface-2: #181b22;
+      --border: #1e2230; --border-focus: #3d6bff;
+      --text: #e4e7ef; --text-2: #8b92a5; --text-3: #555c70;
+      --accent: #3d6bff; --accent-dim: rgba(61,107,255,0.12);
+      --green: #00d67e; --green-dim: rgba(0,214,126,0.10);
+      --amber: #ffb224; --amber-dim: rgba(255,178,36,0.10);
+      --red: #ff4d4d; --red-dim: rgba(255,77,77,0.10);
+      --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+      --sans: 'DM Sans', system-ui, sans-serif;
+      --radius: 10px;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f0f1f5; --surface: #fff; --surface-2: #f7f8fb;
+        --border: #dde0e9; --text: #111318; --text-2: #555c70; --text-3: #8b92a5;
+        --accent-dim: rgba(61,107,255,0.08); --green-dim: rgba(0,214,126,0.06);
+        --amber-dim: rgba(255,178,36,0.06); --red-dim: rgba(255,77,77,0.06);
+      }
+    }
+    *,*::before,*::after { box-sizing: border-box; margin: 0; }
+    html { height: 100%; }
+    body {
+      font-family: var(--sans); background: var(--bg); color: var(--text);
+      line-height: 1.5; min-height: 100%; -webkit-font-smoothing: antialiased;
+    }
+    .app { max-width: 600px; margin: 0 auto; padding: 24px 16px 80px; }
+
+    /* Header */
+    .header { margin-bottom: 20px; }
+    .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+    .header h1 span { color: var(--text-3); font-weight: 400; }
+    .status {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; color: var(--text-3); margin-top: 4px;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .dot.online { background: var(--green); }
+    .dot.offline { background: var(--amber); }
+
+    /* Converter */
+    .converter { margin-bottom: 20px; }
+    .currency-row {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px;
+      transition: border-color 0.15s;
+    }
+    .currency-row:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    .flag { font-size: 22px; flex-shrink: 0; line-height: 1; }
+    .currency-code {
+      font-family: var(--mono); font-size: 13px; font-weight: 600;
+      color: var(--text-2); width: 36px; flex-shrink: 0;
+    }
+    .currency-row input {
+      flex: 1; background: transparent; border: 0; outline: none;
+      color: var(--text); font-size: 20px; font-family: var(--mono);
+      font-weight: 600; text-align: right; min-width: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .currency-row input[type="number"] { -moz-appearance: textfield; }
+    .currency-row input::-webkit-outer-spin-button,
+    .currency-row input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .currency-row input::placeholder { color: var(--text-3); font-weight: 400; }
+    .rate-hint {
+      font-size: 11px; color: var(--text-3); font-family: var(--mono);
+      text-align: right; padding: 0 4px 6px;
+    }
+
+    /* Sections */
+    .section { margin-bottom: 16px; }
+    .section-toggle {
+      display: flex; align-items: center; gap: 6px; width: 100%;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px;
+      font-family: var(--sans); font-size: 13px; font-weight: 600;
+      color: var(--text); cursor: pointer; text-align: left;
+    }
+    .section-toggle:hover { border-color: var(--text-3); }
+    .section-toggle .arrow {
+      font-size: 10px; color: var(--text-3); transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+    .section-toggle.open .arrow { transform: rotate(90deg); }
+    .section-toggle .badge {
+      font-size: 10px; font-weight: 500; color: var(--text-3);
+      margin-left: auto; font-family: var(--mono);
+    }
+    .section-body {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-top: 0; border-radius: 0 0 var(--radius) var(--radius);
+      padding: 14px;
+    }
+    .section-toggle.open { border-radius: var(--radius) var(--radius) 0 0; }
+    .section-toggle.open + .section-body { display: block; }
+
+    /* Fee calculator */
+    .fee-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .fee-input-group { }
+    .fee-label { font-size: 10px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
+    .fee-input {
+      display: flex; align-items: center; gap: 4px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px;
+    }
+    .fee-input input {
+      width: 100%; background: transparent; border: 0; outline: none;
+      color: var(--text); font-size: 13px; font-family: var(--mono);
+    }
+    .fee-input input[type="number"] { -moz-appearance: textfield; }
+    .fee-input input::-webkit-outer-spin-button,
+    .fee-input input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .fee-input .unit { font-size: 11px; color: var(--text-3); flex-shrink: 0; }
+    .fee-result {
+      padding: 10px; border-radius: 8px; font-size: 12px;
+      font-family: var(--mono); line-height: 1.8;
+    }
+    .fee-result.good { background: var(--green-dim); border: 1px solid color-mix(in srgb, var(--green) 18%, var(--border)); }
+    .fee-result.warn { background: var(--amber-dim); border: 1px solid color-mix(in srgb, var(--amber) 18%, var(--border)); }
+    .fee-row { display: flex; justify-content: space-between; }
+    .fee-row .label { color: var(--text-2); }
+    .fee-row .val { color: var(--text); font-weight: 600; }
+    .fee-row .val.loss { color: var(--red); }
+    .fee-row .val.save { color: var(--green); }
+    .divider { border: 0; border-top: 1px dashed var(--border); margin: 6px 0; }
+
+    /* ATM */
+    .atm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .atm-result { font-size: 12px; color: var(--text-2); font-family: var(--mono); line-height: 1.8; }
+    .atm-result strong { color: var(--text); }
+
+    /* Budget */
+    .budget-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .budget-row .cat {
+      font-size: 12px; color: var(--text-2); width: 100px; flex-shrink: 0;
+    }
+    .budget-row .budget-input {
+      flex: 1; display: flex; align-items: center; gap: 4px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 8px;
+    }
+    .budget-row .budget-input input {
+      width: 100%; background: transparent; border: 0; outline: none;
+      color: var(--text); font-size: 13px; font-family: var(--mono);
+    }
+    .budget-row .budget-input input[type="number"] { -moz-appearance: textfield; }
+    .budget-row .budget-input input::-webkit-outer-spin-button,
+    .budget-row .budget-input input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .budget-row .budget-input .unit { font-size: 11px; color: var(--text-3); flex-shrink: 0; }
+    .budget-row .converted { font-size: 12px; font-family: var(--mono); color: var(--text-3); width: 100px; text-align: right; flex-shrink: 0; }
+    .budget-total {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px; border-radius: 8px; background: var(--accent-dim);
+      border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+      font-family: var(--mono); font-size: 13px; font-weight: 600;
+    }
+
+    /* Tips */
+    .tip-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; margin-bottom: 8px;
+    }
+    .tip-card h4 {
+      font-size: 12px; font-weight: 600; margin-bottom: 4px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .tip-card p { font-size: 12px; color: var(--text-2); line-height: 1.6; margin: 0; }
+    .tip-card ul { font-size: 12px; color: var(--text-2); line-height: 1.8; padding-left: 16px; margin: 4px 0 0; }
+    .tip-tag {
+      font-size: 9px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; padding: 2px 5px; border-radius: 3px;
+    }
+    .tip-tag.jp { background: var(--red-dim); color: var(--red); }
+    .tip-tag.eu { background: var(--accent-dim); color: var(--accent); }
+    .tip-tag.cn { background: var(--amber-dim); color: var(--amber); }
+    .tip-tag.all { background: var(--green-dim); color: var(--green); }
+
+    /* Footer */
+    .footer {
+      margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--text-3); line-height: 1.7;
+    }
+    .footer button {
+      background: transparent; border: 1px solid var(--border); color: var(--text-2);
+      font-family: var(--sans); font-size: 11px; padding: 4px 8px;
+      border-radius: 5px; cursor: pointer; margin-top: 6px;
+    }
+    .footer button:hover { border-color: var(--text-3); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Travel Currency <span>v1</span></h1>
+    <div class="status" id="status"></div>
+  </div>
+
+  <!-- Converter -->
+  <div class="converter" id="converter"></div>
+  <div class="rate-hint" id="rateHint"></div>
+
+  <!-- Wise Fee Calculator -->
+  <div class="section">
+    <button class="section-toggle" id="feeToggle">
+      <span class="arrow">&#9654;</span>
+      Wise Fee Reality Check
+      <span class="badge">what you actually pay</span>
+    </button>
+    <div class="section-body" id="feeBody">
+      <div class="fee-grid">
+        <div class="fee-input-group">
+          <div class="fee-label">Amount to convert</div>
+          <div class="fee-input">
+            <span class="unit">$</span>
+            <input type="number" id="feeAmount" value="500" step="any" inputmode="decimal">
+          </div>
+        </div>
+        <div class="fee-input-group">
+          <div class="fee-label">Target currency</div>
+          <div class="fee-input">
+            <select id="feeCurrency" style="background:var(--surface-2);border:0;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;width:100%">
+              <option value="JPY">JPY</option>
+              <option value="EUR">EUR</option>
+              <option value="CNY">CNY</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="fee-label" style="margin-bottom:6px">Wise card payment (tap/swipe)</div>
+      <div class="fee-result good" id="feeCardResult"></div>
+      <div style="height:8px"></div>
+      <div class="fee-label" style="margin-bottom:6px">Wise ATM withdrawal</div>
+      <div class="fee-grid">
+        <div class="fee-input-group">
+          <div class="fee-label">Withdraw amount</div>
+          <div class="fee-input">
+            <input type="number" id="atmAmount" value="30000" step="any" inputmode="decimal">
+            <span class="unit" id="atmUnit">JPY</span>
+          </div>
+        </div>
+        <div class="fee-input-group">
+          <div class="fee-label">Number of withdrawals</div>
+          <div class="fee-input">
+            <input type="number" id="atmCount" value="1" min="1" step="1" inputmode="numeric">
+            <span class="unit">&times;</span>
+          </div>
+        </div>
+      </div>
+      <div class="fee-result warn" id="feeAtmResult"></div>
+      <div style="height:8px"></div>
+      <div class="fee-label" style="margin-bottom:6px">Typical bank card (for comparison)</div>
+      <div class="fee-grid">
+        <div class="fee-input-group">
+          <div class="fee-label">Bank spread</div>
+          <div class="fee-input">
+            <input type="number" id="bankSpread" value="2.5" step="any" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="fee-input-group">
+          <div class="fee-label">Foreign txn fee</div>
+          <div class="fee-input">
+            <input type="number" id="bankTxnFee" value="3" step="any" inputmode="decimal">
+            <span class="unit">%</span>
+          </div>
+        </div>
+      </div>
+      <div class="fee-result warn" id="feeBankResult"></div>
+    </div>
+  </div>
+
+  <!-- Budget Planner -->
+  <div class="section">
+    <button class="section-toggle" id="budgetToggle">
+      <span class="arrow">&#9654;</span>
+      Trip Budget
+      <span class="badge" id="budgetBadge">$0</span>
+    </button>
+    <div class="section-body" id="budgetBody">
+      <div style="margin-bottom:10px">
+        <div class="fee-label">Budget currency</div>
+        <div class="fee-input" style="width:120px">
+          <select id="budgetCurrency" style="background:var(--surface-2);border:0;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;width:100%">
+            <option value="JPY">JPY</option>
+            <option value="EUR">EUR</option>
+            <option value="CNY">CNY</option>
+          </select>
+        </div>
+      </div>
+      <div id="budgetRows"></div>
+      <div class="budget-total" id="budgetTotal">
+        <span>Total</span><span>$0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Travel Tips -->
+  <div class="section">
+    <button class="section-toggle" id="tipsToggle">
+      <span class="arrow">&#9654;</span>
+      Travel Money Tips
+      <span class="badge">JP / EU / CN</span>
+    </button>
+    <div class="section-body" id="tipsBody">
+      <div class="tip-card">
+        <h4><span class="tip-tag jp">Japan</span> Cash is king</h4>
+        <ul>
+          <li>Many restaurants, small shops, and transit gates are cash-only</li>
+          <li>7-Eleven and Japan Post ATMs reliably accept foreign cards</li>
+          <li>Withdraw larger amounts less often to minimize per-withdrawal fees</li>
+          <li>IC cards (Suica/PASMO) for transit &mdash; load with cash at station machines</li>
+          <li>No tipping. Ever. It can be considered rude</li>
+        </ul>
+      </div>
+      <div class="tip-card">
+        <h4><span class="tip-tag jp">Japan</span> Tax-free shopping</h4>
+        <ul>
+          <li>Spend &yen;5,000+ (before tax) at a single store to qualify</li>
+          <li>Bring your passport &mdash; tax-free counters need it</li>
+          <li>Consumables (food, cosmetics) and general goods have separate thresholds</li>
+          <li>Items must leave Japan unopened (consumables) or within 6 months</li>
+        </ul>
+      </div>
+      <div class="tip-card">
+        <h4><span class="tip-tag eu">Europe</span> Card-friendly but watch DCC</h4>
+        <ul>
+          <li>Cards accepted almost everywhere; contactless is standard</li>
+          <li><strong>Always pay in local currency (EUR)</strong> &mdash; if the terminal asks "pay in USD?", say no. That's Dynamic Currency Conversion (DCC), and the rate is terrible (3-5% worse)</li>
+          <li>Tipping: 5-10% at sit-down restaurants, round up at cafes. Not obligatory</li>
+          <li>VAT refund: purchases over ~&euro;100 at participating stores. Get the form stamped at the airport before check-in</li>
+        </ul>
+      </div>
+      <div class="tip-card">
+        <h4><span class="tip-tag cn">China</span> Digital payments dominate</h4>
+        <ul>
+          <li>WeChat Pay and Alipay are used for nearly everything</li>
+          <li>Foreign tourists can now link international cards to Alipay (Tour Pass)</li>
+          <li>Cash is increasingly refused at modern shops and restaurants</li>
+          <li>Some hotels and tourist areas still accept Visa/Mastercard</li>
+          <li>Download apps and set up payments <strong>before</strong> arrival</li>
+          <li>ATMs at Bank of China branches are most reliable for foreign cards</li>
+        </ul>
+      </div>
+      <div class="tip-card">
+        <h4><span class="tip-tag all">All</span> Wise card strategy</h4>
+        <ul>
+          <li><strong>Hold balances in target currency</strong> before the trip to lock in a rate you like</li>
+          <li>Wise auto-converts from USD at payment time if you don't hold the currency &mdash; the rate is good but you lose control of timing</li>
+          <li>Free ATM withdrawals up to ~$100/month (2 withdrawals), then $1.50 fixed fee per withdrawal + 1.75% on the amount over the free limit</li>
+          <li>Wise physical card and Apple Pay both use the same rate &mdash; no difference</li>
+          <li>Weekend rates have a small surcharge (~0.5%) because forex markets are closed</li>
+          <li>Set rate alerts in the Wise app to convert when the rate is favorable</li>
+        </ul>
+      </div>
+      <div class="tip-card">
+        <h4><span class="tip-tag all">All</span> Hedging for non-traders</h4>
+        <ul>
+          <li><strong>Dollar-cost average your conversion:</strong> convert a portion of your trip budget each week leading up to the trip, rather than all at once</li>
+          <li>Wise lets you hold multiple currencies &mdash; convert in batches when rates look good</li>
+          <li>Don't try to time the market. Convert 50% early, 50% closer to departure</li>
+          <li>For large trips ($5k+), converting over 4-6 weeks smooths out volatility</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Rates from <span id="rateSource">cache</span>. Last updated: <span id="rateAge">never</span>.
+    <br>
+    <button id="refreshBtn">Refresh rates now</button>
+    <button id="clearBtn">Clear saved data</button>
+  </div>
+</div>
+
+<script>
+  // ---- Config ----
+  var CURRENCIES = [
+    { code: 'USD', flag: '\ud83c\uddfa\ud83c\uddf8', name: 'US Dollar' },
+    { code: 'EUR', flag: '\ud83c\uddea\ud83c\uddfa', name: 'Euro' },
+    { code: 'JPY', flag: '\ud83c\uddef\ud83c\uddf5', name: 'Yen', decimals: 0 },
+    { code: 'CNY', flag: '\ud83c\udde8\ud83c\uddf3', name: 'Yuan' }
+  ];
+
+  var WISE_SPREADS = { EUR: 0.0043, JPY: 0.0056, CNY: 0.0063 };
+  var WISE_ATM_FEE_USD = 1.50;
+  var WISE_ATM_FREE_LIMIT_USD = 100; // first ~$100/month free, then 1.75%
+  var WISE_ATM_OVER_LIMIT_PCT = 0.0175;
+
+  var BUDGET_CATEGORIES = ['Accommodation', 'Food', 'Transport', 'Shopping', 'Activities', 'Other'];
+
+  var RATE_API = 'https://open.er-api.com/v6/latest/USD';
+  var STORAGE_KEY = 'travel_currency_v1';
+
+  // ---- State ----
+  var state = loadState();
+  var activeCurrency = null; // which input is being typed into
+
+  function defaultState() {
+    return { rates: null, ratesTime: null, budget: {} };
+  }
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+    } catch (e) { return defaultState(); }
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // ---- Rates ----
+  function getRate(from, to) {
+    if (!state.rates) return null;
+    if (from === to) return 1;
+    if (from === 'USD') return state.rates[to] || null;
+    if (to === 'USD') {
+      var fromRate = state.rates[from];
+      if (!fromRate) return null;
+      return 1 / fromRate;
+    }
+    var fromUsd = state.rates[from];
+    var toUsd = state.rates[to];
+    if (!fromUsd || !toUsd) return null;
+    return toUsd / fromUsd;
+  }
+
+  function fetchRates() {
+    updateStatus('fetching...');
+    return fetch(RATE_API)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data && data.rates) {
+          state.rates = data.rates;
+          state.ratesTime = Date.now();
+          saveState();
+          updateStatus();
+          updateRateHint();
+          calcFees();
+          calcBudget();
+        }
+      })
+      .catch(function(e) {
+        console.warn('Rate fetch failed:', e);
+        updateStatus();
+      });
+  }
+
+  function updateStatus() {
+    var el = document.getElementById('status');
+    var online = navigator.onLine;
+    var dotClass = online ? 'online' : 'offline';
+    var text = online ? 'Online' : 'Offline';
+    if (state.ratesTime) {
+      var ago = timeAgo(state.ratesTime);
+      text += ' \u00b7 rates ' + ago;
+    } else {
+      text += ' \u00b7 no rates cached';
+    }
+    clearChildren(el);
+    var dot = document.createElement('span');
+    dot.className = 'dot ' + dotClass;
+    el.appendChild(dot);
+    el.appendChild(document.createTextNode(text));
+
+    document.getElementById('rateAge').textContent = state.ratesTime ? new Date(state.ratesTime).toLocaleString() : 'never';
+    document.getElementById('rateSource').textContent = 'open.er-api.com';
+  }
+
+  function timeAgo(ts) {
+    var diff = (Date.now() - ts) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    return Math.floor(diff / 86400) + 'd ago';
+  }
+
+  // ---- DOM helpers ----
+  function clearChildren(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // ---- Format ----
+  function fmtCurrency(amount, code) {
+    if (!isFinite(amount)) return '\u2014';
+    var dec = 2;
+    CURRENCIES.forEach(function(c) { if (c.code === code && c.decimals !== undefined) dec = c.decimals; });
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: 'currency', currency: code, maximumFractionDigits: dec, minimumFractionDigits: dec
+      }).format(amount);
+    } catch (e) {
+      return code + ' ' + amount.toFixed(dec);
+    }
+  }
+
+  function fmtNum(n, dec) {
+    if (!isFinite(n)) return '\u2014';
+    return new Intl.NumberFormat(undefined, {
+      maximumFractionDigits: dec !== undefined ? dec : 2,
+      minimumFractionDigits: dec !== undefined ? dec : 2
+    }).format(n);
+  }
+
+  // ---- Build converter ----
+  function buildConverter() {
+    var container = document.getElementById('converter');
+    clearChildren(container);
+    CURRENCIES.forEach(function(cur) {
+      var row = el('div', 'currency-row');
+      row.appendChild(el('span', 'flag', cur.flag));
+      row.appendChild(el('span', 'currency-code', cur.code));
+      var input = document.createElement('input');
+      input.type = 'number';
+      input.id = 'cv-' + cur.code;
+      input.step = 'any';
+      input.inputMode = 'decimal';
+      input.placeholder = '0';
+      input.addEventListener('input', function() {
+        activeCurrency = cur.code;
+        convertFrom(cur.code);
+      });
+      row.appendChild(input);
+      container.appendChild(row);
+    });
+  }
+
+  function convertFrom(sourceCode) {
+    var sourceEl = document.getElementById('cv-' + sourceCode);
+    var sourceVal = parseFloat(sourceEl.value);
+    if (!isFinite(sourceVal)) {
+      CURRENCIES.forEach(function(c) {
+        if (c.code !== sourceCode) document.getElementById('cv-' + c.code).value = '';
+      });
+      updateRateHint();
+      return;
+    }
+    CURRENCIES.forEach(function(c) {
+      if (c.code === sourceCode) return;
+      var rate = getRate(sourceCode, c.code);
+      if (rate !== null) {
+        var converted = sourceVal * rate;
+        var dec = c.decimals !== undefined ? c.decimals : 2;
+        document.getElementById('cv-' + c.code).value = converted.toFixed(dec);
+      }
+    });
+    updateRateHint();
+  }
+
+  function updateRateHint() {
+    var hint = document.getElementById('rateHint');
+    if (!state.rates) { hint.textContent = 'No rates loaded'; return; }
+    var parts = [];
+    CURRENCIES.forEach(function(c) {
+      if (c.code === 'USD') return;
+      var rate = getRate('USD', c.code);
+      if (rate) {
+        var dec = c.decimals !== undefined ? 2 : 4;
+        parts.push('1 USD = ' + fmtNum(rate, dec) + ' ' + c.code);
+      }
+    });
+    hint.textContent = parts.join('  \u00b7  ');
+  }
+
+  // ---- Fee calculator ----
+  function calcFees() {
+    if (!state.rates) return;
+    var amount = parseFloat(document.getElementById('feeAmount').value) || 0;
+    var targetCur = document.getElementById('feeCurrency').value;
+    var midRate = getRate('USD', targetCur);
+    if (!midRate) return;
+
+    document.getElementById('atmUnit').textContent = targetCur;
+
+    // Wise card
+    var spread = WISE_SPREADS[targetCur] || 0.005;
+    var wiseRate = midRate * (1 - spread);
+    var wiseGet = amount * wiseRate;
+    var wiseCost = amount * midRate - wiseGet;
+
+    var cardResult = document.getElementById('feeCardResult');
+    clearChildren(cardResult);
+    addFeeRow(cardResult, 'Mid-market rate', '1 USD = ' + fmtNum(midRate, targetCur === 'JPY' ? 2 : 4) + ' ' + targetCur);
+    addFeeRow(cardResult, 'Wise spread', fmtNum(spread * 100, 2) + '%');
+    addFeeRow(cardResult, 'Your rate', '1 USD = ' + fmtNum(wiseRate, targetCur === 'JPY' ? 2 : 4) + ' ' + targetCur);
+    cardResult.appendChild(el('hr', 'divider'));
+    addFeeRow(cardResult, 'You get', fmtCurrency(wiseGet, targetCur), 'val');
+    addFeeRow(cardResult, 'Cost of spread', '-' + fmtCurrency(wiseCost, 'USD'), 'val loss');
+
+    // ATM
+    var atmAmountLocal = parseFloat(document.getElementById('atmAmount').value) || 0;
+    var atmCount = parseInt(document.getElementById('atmCount').value) || 1;
+    var atmInUsd = atmAmountLocal / midRate;
+    var totalAtmUsd = atmInUsd * atmCount;
+    // Wise ATM: first ~$100/month free, then $1.50 fixed + 1.75% on amount over limit
+    var atmFixedFees = WISE_ATM_FEE_USD * atmCount;
+    var overLimitUsd = Math.max(0, totalAtmUsd - WISE_ATM_FREE_LIMIT_USD);
+    var atmPctFee = overLimitUsd * WISE_ATM_OVER_LIMIT_PCT;
+    var atmSpreadCost = totalAtmUsd * spread;
+    var totalAtmCost = atmFixedFees + atmPctFee + atmSpreadCost;
+
+    var atmResult = document.getElementById('feeAtmResult');
+    clearChildren(atmResult);
+    addFeeRow(atmResult, 'Withdrawal', fmtCurrency(atmAmountLocal, targetCur) + ' \u00d7 ' + atmCount);
+    addFeeRow(atmResult, 'In USD (mid-market)', fmtCurrency(totalAtmUsd, 'USD'));
+    addFeeRow(atmResult, 'ATM fixed fee', fmtCurrency(atmFixedFees, 'USD') + ' ($' + WISE_ATM_FEE_USD.toFixed(2) + ' \u00d7 ' + atmCount + ')', 'val loss');
+    if (overLimitUsd > 0) {
+      addFeeRow(atmResult, 'Over-limit fee (1.75%)', '-' + fmtCurrency(atmPctFee, 'USD') + ' on ' + fmtCurrency(overLimitUsd, 'USD'), 'val loss');
+    }
+    addFeeRow(atmResult, 'Spread cost', '-' + fmtCurrency(atmSpreadCost, 'USD'), 'val loss');
+    atmResult.appendChild(el('hr', 'divider'));
+    var atmPct = totalAtmUsd > 0 ? fmtNum(totalAtmCost / totalAtmUsd * 100, 1) + '%' : '0%';
+    addFeeRow(atmResult, 'Total cost', fmtCurrency(totalAtmCost, 'USD') + ' (' + atmPct + ')', 'val loss');
+    if (totalAtmUsd > WISE_ATM_FREE_LIMIT_USD) {
+      addFeeRow(atmResult, 'Note', 'Over $' + WISE_ATM_FREE_LIMIT_USD + '/mo free limit \u2014 1.75% applies', 'label');
+    } else {
+      addFeeRow(atmResult, 'Tip', 'Within free monthly limit ($' + WISE_ATM_FREE_LIMIT_USD + ')', 'label');
+    }
+
+    // Bank comparison
+    var bankSpread = (parseFloat(document.getElementById('bankSpread').value) || 0) / 100;
+    var bankTxnFee = (parseFloat(document.getElementById('bankTxnFee').value) || 0) / 100;
+    var bankRate = midRate * (1 - bankSpread);
+    var bankGet = amount * bankRate;
+    var bankFee = amount * bankTxnFee;
+    var wiseSavings = (amount * bankSpread + bankFee) - wiseCost;
+
+    var bankResult = document.getElementById('feeBankResult');
+    clearChildren(bankResult);
+    addFeeRow(bankResult, 'Bank rate', '1 USD = ' + fmtNum(bankRate, targetCur === 'JPY' ? 2 : 4) + ' ' + targetCur);
+    addFeeRow(bankResult, 'You get', fmtCurrency(bankGet, targetCur), 'val');
+    addFeeRow(bankResult, 'Spread cost', '-' + fmtCurrency(amount * bankSpread, 'USD'), 'val loss');
+    addFeeRow(bankResult, 'Foreign txn fee', '-' + fmtCurrency(bankFee, 'USD'), 'val loss');
+    bankResult.appendChild(el('hr', 'divider'));
+    addFeeRow(bankResult, 'Wise saves you', fmtCurrency(wiseSavings, 'USD') + ' on this transaction', 'val save');
+  }
+
+  function addFeeRow(parent, label, value, valClass) {
+    var row = el('div', 'fee-row');
+    row.appendChild(el('span', 'label', label));
+    row.appendChild(el('span', valClass || 'val', value));
+    parent.appendChild(row);
+  }
+
+  // ---- Budget ----
+  function buildBudget() {
+    var container = document.getElementById('budgetRows');
+    clearChildren(container);
+    BUDGET_CATEGORIES.forEach(function(cat) {
+      var row = el('div', 'budget-row');
+      row.appendChild(el('span', 'cat', cat));
+      var inputWrap = el('div', 'budget-input');
+      inputWrap.appendChild(el('span', 'unit', '$'));
+      var input = document.createElement('input');
+      input.type = 'number';
+      input.step = 'any';
+      input.inputMode = 'decimal';
+      input.placeholder = '0';
+      input.id = 'bud-' + cat.toLowerCase();
+      input.value = state.budget[cat] || '';
+      input.addEventListener('input', function() {
+        state.budget[cat] = input.value;
+        saveState();
+        calcBudget();
+      });
+      inputWrap.appendChild(input);
+      row.appendChild(inputWrap);
+      var conv = el('span', 'converted');
+      conv.id = 'bud-conv-' + cat.toLowerCase();
+      row.appendChild(conv);
+      container.appendChild(row);
+    });
+  }
+
+  function calcBudget() {
+    var cur = document.getElementById('budgetCurrency').value;
+    var rate = getRate('USD', cur);
+    var total = 0;
+    BUDGET_CATEGORIES.forEach(function(cat) {
+      var val = parseFloat(document.getElementById('bud-' + cat.toLowerCase()).value) || 0;
+      total += val;
+      var convEl = document.getElementById('bud-conv-' + cat.toLowerCase());
+      if (rate && val > 0) {
+        convEl.textContent = fmtCurrency(val * rate, cur);
+      } else {
+        convEl.textContent = '';
+      }
+    });
+    var totalEl = document.getElementById('budgetTotal');
+    clearChildren(totalEl);
+    totalEl.appendChild(el('span', '', 'Total'));
+    var right = fmtCurrency(total, 'USD');
+    if (rate) right += '  =  ' + fmtCurrency(total * rate, cur);
+    totalEl.appendChild(el('span', '', right));
+    document.getElementById('budgetBadge').textContent = fmtCurrency(total, 'USD');
+  }
+
+  // ---- Section toggles ----
+  function wireToggle(id) {
+    document.getElementById(id).addEventListener('click', function() {
+      this.classList.toggle('open');
+    });
+  }
+
+  // ---- Init ----
+  buildConverter();
+  buildBudget();
+  wireToggle('feeToggle');
+  wireToggle('budgetToggle');
+  wireToggle('tipsToggle');
+
+  // Fee calc listeners
+  ['feeAmount', 'feeCurrency', 'atmAmount', 'atmCount', 'bankSpread', 'bankTxnFee'].forEach(function(id) {
+    document.getElementById(id).addEventListener('input', calcFees);
+    document.getElementById(id).addEventListener('change', calcFees);
+  });
+  document.getElementById('feeCurrency').addEventListener('change', function() {
+    document.getElementById('atmUnit').textContent = this.value;
+    // Adjust default ATM amount
+    var defaults = { JPY: 30000, EUR: 200, CNY: 2000 };
+    document.getElementById('atmAmount').value = defaults[this.value] || 200;
+    calcFees();
+  });
+  document.getElementById('budgetCurrency').addEventListener('change', calcBudget);
+
+  // Refresh + clear
+  document.getElementById('refreshBtn').addEventListener('click', fetchRates);
+  document.getElementById('clearBtn').addEventListener('click', function() {
+    localStorage.removeItem(STORAGE_KEY);
+    state = defaultState();
+    CURRENCIES.forEach(function(c) { document.getElementById('cv-' + c.code).value = ''; });
+    BUDGET_CATEGORIES.forEach(function(cat) { document.getElementById('bud-' + cat.toLowerCase()).value = ''; });
+    updateStatus();
+    updateRateHint();
+  });
+
+  // Load rates
+  updateStatus();
+  if (state.rates) {
+    updateRateHint();
+    calcFees();
+    calcBudget();
+  }
+  if (navigator.onLine) {
+    fetchRates();
+  }
+
+  // Auto-refresh when coming back online
+  window.addEventListener('online', function() {
+    fetchRates();
+    updateStatus();
+  });
+  window.addEventListener('offline', updateStatus);
+</script>
+</body>
+</html>
