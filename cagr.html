@@ -214,7 +214,7 @@
     .field-row-3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (min-width: 720px) { .field-row-3 { grid-template-columns: 1fr 1fr 1fr; } }
 
-    .loan-results { margin-top: 14px; }
+    .loan-results { margin-top: 0; }
     .loan-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .stat-pill {
       flex: 1; min-width: 120px;
@@ -283,8 +283,7 @@
           <div class="result-sub" id="c-aux"></div>
         </div>
         <button class="table-toggle" id="c-table-toggle" hidden>
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1l5 4-5 4z"/></svg>
-          Year-by-year breakdown
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1l5 4-5 4z"/></svg><span id="c-toggle-label"> Year-by-year breakdown</span>
         </button>
         <div class="breakdown-wrap" id="c-table-wrap" hidden></div>
       </div>
@@ -324,8 +323,7 @@
           <div class="result-sub" id="p-aux"></div>
         </div>
         <button class="table-toggle" id="p-table-toggle" hidden>
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1l5 4-5 4z"/></svg>
-          Year-by-year breakdown
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1l5 4-5 4z"/></svg><span id="p-toggle-label"> Year-by-year breakdown</span>
         </button>
         <div class="breakdown-wrap" id="p-table-wrap" hidden></div>
       </div>
@@ -389,6 +387,15 @@
           style: 'currency', currency: 'USD', maximumFractionDigits: 0
         }).format(Math.abs(n));
       } catch (e) { return sign + '$' + fmtNum.format(Math.abs(n)); }
+    }
+
+    function fmtMoneyCents(n) {
+      if (!isFinite(n)) return '\u2014';
+      try {
+        return new Intl.NumberFormat(undefined, {
+          style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2
+        }).format(n);
+      } catch (e) { return '$' + n.toFixed(2); }
     }
 
     function isMonths() { return document.querySelector('input[name="period"]:checked').value === 'months'; }
@@ -521,7 +528,7 @@
         var prev = pv * Math.pow(1 + r, Math.min(i - 1, n));
         rows.push([
           { text: String(i) }, { text: fmtMoney(bal) },
-          { text: '+' + fmtMoney(bal - prev) },
+          { text: (bal >= prev ? '+' : '') + fmtMoney(bal - prev) },
           { bar: bal / finalVal * 100 }
         ]);
       }
@@ -621,7 +628,7 @@
         bal = bal * (1 + r) + contrib;
         var row = [{ text: String(i) }, { text: fmtMoney(bal) }];
         if (hasContrib) row.push({ text: '+' + fmtMoney(contrib) });
-        row.push({ text: '+' + fmtMoney(growth) });
+        row.push({ text: (growth >= 0 ? '+' : '') + fmtMoney(growth) });
         row.push({ bar: finalVal > 0 ? bal / finalVal * 100 : 0 });
         rows.push(row);
       }
@@ -676,12 +683,19 @@
       $(id).addEventListener('input', calcProjection);
     });
 
+    function updateBreakdownLabels() {
+      var prefix = isMonths() ? ' Month-by-month' : ' Year-by-year';
+      $('c-toggle-label').textContent = prefix + ' breakdown';
+      $('p-toggle-label').textContent = prefix + ' breakdown';
+    }
+
     // Period mode
     document.querySelectorAll('input[name="period"]').forEach(function(el) {
       el.addEventListener('change', function() {
         var label = isMonths() ? 'months' : 'years';
         $('c-period-hint').textContent = label;
         $('p-period-hint').textContent = label;
+        updateBreakdownLabels();
         calcCAGR(); calcProjection();
       });
     });
@@ -701,7 +715,8 @@
       if (isMonths()) p.set('months', '1');
       if (inflationOn()) { p.set('infl', '1'); p.set('inflRate', $('inflationRate').value); }
       if (solveMode === 'pv') p.set('solve', 'pv');
-      ['c-start', 'c-end', 'c-n', 'p-start', 'p-end', 'p-rate', 'p-n', 'p-contrib'].forEach(function(id) {
+      ['c-start', 'c-end', 'c-n', 'p-start', 'p-end', 'p-rate', 'p-n', 'p-contrib',
+       'l-principal', 'l-apr', 'l-term'].forEach(function(id) {
         if ($(id).value) p.set(id, $(id).value);
       });
       var url = location.origin + location.pathname + '?' + p.toString();
@@ -720,6 +735,7 @@
       $('p-out').textContent = '\u2014'; clearChildren($('p-aux'));
       $('c-table-toggle').hidden = true; $('c-table-wrap').hidden = true;
       $('p-table-toggle').hidden = true; $('p-table-wrap').hidden = true;
+      if (solveMode !== 'fv') $('btn-fv').click();
       ['l-principal', 'l-apr', 'l-term'].forEach(function(id) { $(id).value = ''; });
       $('loan-results').hidden = true;
       $('l-table-toggle').hidden = true; $('l-table-wrap').hidden = true;
@@ -746,7 +762,7 @@
       var totalInterest = totalPaid - P;
       var interestPct = totalInterest / P * 100;
 
-      $('l-payment').textContent = fmtMoney(M);
+      $('l-payment').textContent = fmtMoneyCents(M);
       renderResultSub($('l-aux'), [
         { text: fmtPct.format(apr) + '% APR  \u00b7  ' + n + ' monthly payments' }
       ]);
