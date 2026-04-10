@@ -230,6 +230,7 @@
       letter-spacing: -0.02em; line-height: 1.2;
     }
     .stat-pill-value.cost { color: var(--amber); }
+    .col-cost { color: var(--amber); }
   </style>
 </head>
 <body>
@@ -795,22 +796,25 @@
     function buildLoanTable(P, r, M, n) {
       var headers = [
         { label: 'Mo' }, { label: 'Payment' }, { label: 'Principal' },
-        { label: 'Interest' }, { label: 'Balance' }, { label: '', cls: 'bar-cell' }
+        { label: 'Interest' }, { label: 'Int. to date', cls: 'col-cost' },
+        { label: 'Balance' }, { label: '', cls: 'bar-cell' }
       ];
       var rows = [];
       var balance = P;
+      var cumulInterest = 0;
       rows.push([
         { text: '0' }, { text: '\u2014' }, { text: '\u2014' },
-        { text: '\u2014' }, { text: fmtMoney(balance) }, { bar: 100 }
+        { text: '\u2014' }, { text: '\u2014' }, { text: fmtMoney(balance) }, { bar: 100 }
       ]);
       for (var i = 1; i <= n; i++) {
         var interest = balance * r;
         var principal = M - interest;
         balance = Math.max(0, balance - principal);
+        cumulInterest += interest;
         rows.push([
           { text: String(i) }, { text: fmtMoney(M) }, { text: fmtMoney(principal) },
-          { text: fmtMoney(interest) }, { text: fmtMoney(balance) },
-          { bar: balance / P * 100 }
+          { text: fmtMoney(interest) }, { text: fmtMoney(cumulInterest) },
+          { text: fmtMoney(balance) }, { bar: balance / P * 100 }
         ]);
       }
       renderTable($('l-table-wrap'), headers, rows);
